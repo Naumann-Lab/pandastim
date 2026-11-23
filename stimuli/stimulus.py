@@ -1921,7 +1921,7 @@ class TailLockedStimulus(BrukerStimulus):
                 step_left = 0
             else:
                 self.left_card.detach_node()
-                new_position_left = None
+  
         elif (
             not np.isnan(self.current_stimulus.hold_after[0])
             and move_binocular_task.time >= self.current_stimulus.hold_after[0]
@@ -1930,10 +1930,10 @@ class TailLockedStimulus(BrukerStimulus):
         else:
             step_left =  ShowBaseGlobal.globalClock.getDt() * self.current_stimulus.velocity[0]
 
-        new_position_left = self.curr_pos_left + step_left
+        self.curr_pos_left += step_left
         self.left_card.setTexPos(
             self.left_texture_stage,
-            new_position_left,
+            self.curr_pos_left,
             self.current_stimulus.position[1],
             0,
         )  # u, v, w
@@ -1946,7 +1946,7 @@ class TailLockedStimulus(BrukerStimulus):
                 step_right = 0
             else:
                 self.right_card.detach_node()
-                new_position_right = None
+   
         elif (
             not np.isnan(self.current_stimulus.hold_after[1])
             and move_binocular_task.time >= self.current_stimulus.hold_after[1]
@@ -1955,15 +1955,15 @@ class TailLockedStimulus(BrukerStimulus):
         else:
             step_right = ShowBaseGlobal.globalClock.getDt() * self.current_stimulus.velocity[1]
 
-        new_position_right = self.curr_pos_right + step_right
+        self.curr_pos_right += step_right
         self.right_card.setTexPos(
             self.right_texture_stage,
-            new_position_right,
+            self.curr_pos_right,
             self.current_stimulus.position[1],
             0,
         )  # u, v, w
 
-        self.new_position = new_position_left, new_position_right
+        # self.new_position = new_position_left, new_position_right
 
         if move_binocular_task.time >= max(
             self.current_stimulus.duration[0], self.current_stimulus.duration[1]
