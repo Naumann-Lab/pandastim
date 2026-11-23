@@ -8,35 +8,51 @@ from pandastim import utils
 
 import multiprocessing as mp
 import pandas as pd
+import os
 import sys
 from pathlib import Path
+from numpy import random
 
 
 parameter_path = Path(sys.executable).parents[0].joinpath(r'Lib\site-packages\pandastim\resources\params\rig_params.json')
-stimulus_path = Path(sys.executable).parents[0].joinpath(r'Lib\site-packages\pandastim\resources\protocols\tail_test.hdf')
+stimulus_path = Path(sys.executable).parents[0].joinpath(r'Lib\site-packages\pandastim\resources\protocols\closed_loop_test.hdf')
 
 def wrapper(protocol, stimulus_dataframe_path, ports, params, parameter_path):
-    """
-    :param stimuli:  a stimulus class
-    :param stimulus_dataframe_path: path to an hdf that contains stimulus information
-    :param ports: ports formatted in a key: port manner for the ports required for bhvr & stim comms
-    :param params: json file with all the stuff and the things
-    :param parameter_path: the directory of the parameter
-    """
+        """
+        :param stimuli:  a stimulus class
+        :param stimulus_dataframe_path: path to an hdf that contains stimulus information
+        :param ports: ports formatted in a key: port manner for the ports required for bhvr & stim comms
+        :param params: json file with all the stuff and the things
+        :param parameter_path: the directory of the parameter
+
+        """
+
+        stimulus_dataframe = pd.read_hdf(stimulus_dataframe_path)
+        iters = 12
+        trials = [j for i in [random.choice(stimulus_dataframe.index, size=len(stimulus_dataframe.index), replace=False) for i in range(iters)] for j in i]
+        new_data = stimulus_dataframe.loc[trials].drop(columns=["index"])
+        stimulus_dataframe = new_data.reset_index().drop(columns=["index"])
+
+        print("STIMDAT", stimulus_dataframe)
+
+        stimulus_dataframe.to_csv(os.path.join(params['save_path'],"stimulus.csv"))
+
+        print("stimulus csv saved")
 
 
-    stimulus_dataframe = pd.read_hdf(stimulus_dataframe_path)
-    #rad_stack = utils.create_radial_sin(texture_size=1024)
-    stytraBuddy = BrukerBuddy(comms = ports,
-                             params_path =parameter_path,
-                              protocol = protocol,
-                              stimuli = stimulus_dataframe)  # start with pausing until Go, get stytra position output
-    pstim = stimulus.TailLockedStimulus(buddy=stytraBuddy, params_path=parameter_path)#, buddy_port = ports['buddy_stimulus_socket'])
+        
+        #rad_stack = utils.create_radial_sin(texture_size=1024)
+        stytraBuddy = BrukerBuddy(comms = ports,
+                                params_path =parameter_path,
+                                protocol = protocol,
+                                stimuli = stimulus_dataframe)  # start with pausing until Go, get stytra position output
+        pstim = stimulus.TailLockedStimulus(buddy=stytraBuddy, params_path=parameter_path)#, buddy_port = ports['buddy_stimulus_socket'])
 
-    pstim.run()
+        pstim.run()
 
 
 if __name__ == '__main__':
+
 
         _ports = {}
         keys = ['image_socket', 'go_socket', 'timing_socket', 'saving_socket', 'tracking_socket',
