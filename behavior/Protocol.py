@@ -578,9 +578,15 @@ class BrukerClosedLoopProtocol(BaseProtocol):
 
         self.current_stim_id = -1
         self.stimulating = False
-        
+
+        #MODIFY THE CODE BELOW SO THAT THE CENTERING IS ALWAYS OVERRIDE
+        self.centered_pt = [1024//2, 1024//2]
+        self.centered_theta = radians(-90)
+        self.centered_theta_cali = radians(-90)
+
         self.buddypause = 'playing'#default playing
         super().__init__(*args, **kwargs)
+        
 
     def position_transformer(self, x, y):
         pos = np.array([x,y])
@@ -614,6 +620,7 @@ class BrukerClosedLoopProtocol(BaseProtocol):
                 ## this will be images
                 image = utils.img_receiver(self.stytra_cam_output_port.socket)
                 if topic == 'calibration':
+                    print('CALIBRATED RESULT IS NOT TRANSFERRED TO STIMULUS NOW!')
                     #disabled automatic calibration
                     image -= 3
                     image[image < 0] = 0
@@ -658,6 +665,7 @@ class BrukerClosedLoopProtocol(BaseProtocol):
 
 
                 elif topic == 'centering':
+                    print('CENTERING RESULT IS NOT TRANSFERRED TO STIMULUS NOW!')
                     image -= 3
                     image[image < 0] = 0
                     image = np.array(image)
@@ -665,7 +673,7 @@ class BrukerClosedLoopProtocol(BaseProtocol):
                     self.centered_theta_cali = np.nan
                     self.p1 = None
                     self.p2 = None
-                    display_shape = (1000, 1000)
+                    display_shape = (1024, 1024)
                     def transform_resize_image(x, y):#because I transform the image as a smaller size to fit inthe window on the screen, I need to transform these
                         return (int(x/display_shape[0]*image.shape[0]),  int(y/display_shape[1]*image.shape[1]))
                     def draw(event, x, y, flags, params):#@ChatGPT
@@ -702,7 +710,6 @@ class BrukerClosedLoopProtocol(BaseProtocol):
                             #calculate the calibrated slope on the projector
                             p1_cali = self.position_transformer(self.p1[0], self.p1[1])
                             p2_cali = self.position_transformer(self.p2[0], self.p2[1])
-                            print(p2_cali, p1_cali)
                             self.centered_theta_cali = atan2(p1_cali[1] - p2_cali[1], p2_cali[0] - p1_cali[0])#dont touch this unless yk wyd
                             print(f'fish facing {degrees(self.centered_theta_cali)}')  
 
@@ -734,6 +741,11 @@ class BrukerClosedLoopProtocol(BaseProtocol):
                         print('center saved')
                     except Exception as e:
                         print('failed to center', e)
+                    
+                    #MODIFY THE CODE BELOW SO THAT THE CENTERING IS ALWAYS OVERRIDE
+                    self.centered_pt = [self.defaults['window_size'][1]//2, self.defaults['window_size'][0]//2]
+                    self.centered_theta = radians(-90)
+                    self.centered_theta_cali = radians(-90)
 
     def run_experiment(self):
         self.filestream = utils.saving(self.defaults['save_path'])
@@ -820,7 +832,7 @@ class BrukerClosedLoopProtocol(BaseProtocol):
             self.current_stim = self.stimuli.iloc[self.current_stim_id]
             self.protocol_buddy_pub.socket.send_string('stimulus')
             self.protocol_buddy_pub.socket.send_pyobj(self.current_stim)
-            x, y= self.position_transformer(self.centered_pt[0], self.centered_pt[1])
+            x, y= 0, 0#self.position_transformer(self.centered_pt[0], self.centered_pt[1])
             theta = self.centered_theta_cali
             self.protocol_buddy_pub.socket.send_string('stimulus_update')
             self.protocol_buddy_pub.socket.send_pyobj([x, y, degrees(theta)])
