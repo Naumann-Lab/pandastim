@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 
-parameter_path = Path(sys.executable).parents[0].joinpath(r'Lib\site-packages\pandastim\resources\params\rig_params.json')
-stimulus_path = Path(sys.executable).parents[0].joinpath(r'Lib\site-packages\pandastim\resources\protocols\overlap_stim.hdf')
+parameter_path = Path(sys.executable).parents[0].joinpath(r'Lib//site-packages//pandastim//resources//params//rig_params.json')
+stimulus_path = Path(sys.executable).parents[0].joinpath(r'Lib//site-packages//pandastim//resources//protocols//overlap_stim_260415.hdf')
 
 def wrapper(protocol, stimulus_dataframe_path, ports, params, parameter_path):
     """
@@ -41,7 +41,7 @@ if __name__ == '__main__':
 
         _ports = {}
         keys = ['image_socket', 'go_socket', 'timing_socket', 'saving_socket', 'tracking_socket',
-                'protocol_buddy_socket', 'stimulus_buddy_socket', 'buddy_stimulus_socket']
+                'protocol_buddy_socket', 'buddy_protocol_socket', 'stimulus_buddy_socket', 'buddy_stimulus_socket']
         for key in keys:
                 _ports[key] = str(port_provider())
 
