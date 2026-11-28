@@ -102,7 +102,8 @@ class BlankTex(TextureBase):
     Empty Texture
     """
 
-    def __init__(self, texture_name="blank_tex", value=0, *args, **kwargs):
+    def __init__(self, texture_name="blank_tex", value=0, 
+                 *args, **kwargs):
         self.value = value  # 0 : black textures, 255: white textures
         super().__init__(texture_name=texture_name, *args, **kwargs)
 
@@ -141,7 +142,6 @@ class RgbTex(TextureBase):
     def __str__(self) -> str:
         return f"{type(self).__name__} size:{self.texture_size} rgb:{self.color}"
 
-
 class CircleGrayTex(TextureBase):
     """
     Filled circle: grayscale on grayscale with circle_radius, centered at circle_center
@@ -167,7 +167,6 @@ class CircleGrayTex(TextureBase):
         super().__init__(texture_name=texture_name, *args, **kwargs)
 
     def create_texture(self) -> np.array:
-        print('red on black')
         if self.fg_intensity > 255 or self.bg_intensity < 0:
             raise ValueError("Circle intensity must lie in [0, 255]")
     
@@ -193,6 +192,65 @@ class CircleGrayTex(TextureBase):
         return (
             f"{type(self).__name__} size:{self.texture_size} center:{self.circle_center} radius:{self.circle_radius} "
             f"bg:{self.bg_intensity} fg:{self.fg_intensity}"
+        )
+
+class CircleRGBTex(TextureBase):
+    """
+    Filled circle: grayscale on grayscale with circle_radius, centered at circle_center
+    with face color fg_intensity on background bg_intensity. Center position is in pixels
+    from center of image.
+    """
+
+    def __init__(
+        self,
+        circle_center=(0, 0),
+        circle_radius=1,
+        color=(0, 255, 0), 
+        texture_name="rgb_circle",
+        *args,
+        **kwargs,
+    ):
+        self.circle_center = circle_center#circle_center
+        self.circle_radius = circle_radius
+        self.color = color
+
+        super().__init__(texture_name=texture_name, *args, **kwargs)
+
+    def create_texture(self) -> np.array:
+        if not (
+            all([x >= 0 for x in self.color]) and all([x <= 255 for x in self.color])
+        ):
+            raise ValueError(
+                "CircleRGBTex: rgb values must lie in [0,255]"
+            )
+    
+        x = np.linspace(
+            -self.texture_size[0] / 2, self.texture_size[0] / 2, self.texture_size[0]
+        )
+        y = np.linspace(
+            -self.texture_size[1] / 2, self.texture_size[1] / 2, self.texture_size[1]
+        )
+        X, Y = np.meshgrid(x, y)
+
+        circle_texture = 0 * np.ones(
+            (self.texture_size[0], self.texture_size[1], 4), dtype=np.uint8
+        )
+        circle_mask = (X - self.circle_center[0]) ** 2 + (Y - self.circle_center[1]) ** 2 <= self.circle_radius**2
+        
+        circle_texture[circle_mask, 0] = self.color[0]
+        circle_texture[circle_mask, 1] = self.color[1]
+        circle_texture[circle_mask, 2] = self.color[2]
+        circle_texture[..., 3] = 1#not transparent
+        if self.circle_radius < 1:
+            circle_texture[self.texture_size[0] // 2 , self.texture_size[1] // 2, 0] = self.color[0]
+            circle_texture[self.texture_size[0] // 2 , self.texture_size[1] // 2, 1] = self.color[1]
+            circle_texture[self.texture_size[0] // 2 , self.texture_size[1] // 2, 2] = self.color[2]
+        return circle_texture
+
+    def __str__(self) -> str:
+        return (
+            f"{type(self).__name__} size:{self.texture_size} center:{self.circle_center} radius:{self.circle_radius} "
+            f"color:{self.color}"
         )
 
 
@@ -299,12 +357,14 @@ class GratingRgbTex(TextureBase):
         frequency=10,
         texture_name="grating_rgb",
         bg_color = (0, 0, 0),#black background:0, 0, 0, grey background: 150, 150, 150
+        angle = 0,#just used to read what is the angle outside texture creation, not rotating the texture here
         *args,
         **kwargs,
     ):
         self.frequency = frequency
         self.color = color
         self.bg_color = bg_color
+        self.angle = angle
         super().__init__(texture_name=texture_name, *args, **kwargs)
 
     def create_texture(self) -> np.array:
@@ -323,7 +383,6 @@ class GratingRgbTex(TextureBase):
         rgb_grating = np.full(
             (self.texture_size[1], self.texture_size[0], 4), 0, dtype=np.uint8
         )#assign a weird number as identifier
-        print(np.unique(G), np.unique(B), np.unique(R))
         R[R == 0] = self.bg_color[0]
         G[G == 0] = self.bg_color[1]
         B[B == 0] = self.bg_color[2]
@@ -381,12 +440,19 @@ class CalibrationTriangles(TextureBase):
             int((self.midx + self.x_offset - (self.tri_size * math.sqrt(3)) // 2)),
             int((self.midy + self.y_offset - self.tri_size // 2)),
         )
-        circle_texture = np.full((self.texture_size[1], self.texture_size[0]), 255)
+        circle_texture = np.full((self.texture_size[1], self.texture_size[0]), 0)
 
         [
-            cv2.circle(circle_texture, i, self.circle_radius, 0, -1)
+            cv2.circle(circle_texture, i, self.circle_radius, 255, -1)
             for i in [self.pt1, self.pt2, self.pt3]
         ]
+        #dot location
+        circle_texture[self.midy + 75:self.midy+77, :] = 255
+        circle_texture[self.midy - 1:self.midy + 2, :] = 255
+        circle_texture[:, self.midx - 1:self.midx + 5] = 255
+        
+        #circle_texture[:, 0] = 0
+        print('showing fish location + dot line =75')#vertical 45, horizontal 75
         return np.uint8(circle_texture)
 
     def __str__(self) -> str:

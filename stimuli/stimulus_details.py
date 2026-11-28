@@ -408,7 +408,7 @@ def legacy2current_singlestim(
         except:
             pass
         # create real texture
-        texDict = {"texture_name": tex, "frequency": int(frequency), "texture_size": texture_size,
+        texDict = {"texture_name": tex, "frequency": int(frequency), "texture_size": texture_size, "angle": stimDict['angle'],
                    "light_value": light_value, "dark_value": dark_value, "circle_center": stimDict['circle_center'],
                    "circle_radius": stimDict['circle_radius']}
         createdTexture = utils.createTexture(texDict)

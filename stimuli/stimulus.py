@@ -19,6 +19,8 @@ import numpy as np
 import math
 from datetime import datetime as dt
 import pandas as pd
+import logging
+import time
 from direct.gui.OnscreenText import OnscreenText  # for binocular stim
 from direct.showbase import ShowBaseGlobal
 from direct.showbase.ShowBase import ShowBase
