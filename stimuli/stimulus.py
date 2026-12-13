@@ -1639,7 +1639,7 @@ class BrukerStimulus(SequencingWithPause):
         center_shift = TransformState.make_pos2d((-pos[0], -pos[1]))
         scale = TransformState.make_scale2d(1 / self.scale)
         rotate = TransformState.make_rotate2d(self.strip_angle + stimulus_angle
-                                              +self.rotation_offset)
+                                              +self.rotation_offset +90)  #added +90 to fix rotation offset
         translate = TransformState.make_pos2d((0.5, 0.5))
 
         return translate.compose(rotate.compose(scale.compose(center_shift)))
@@ -1773,10 +1773,11 @@ class TailLockedStimulus(BrukerStimulus):
 
         self.taskMgr.add(self.move_monocular, "move_monocular")
 
+
     def move_monocular(self, move_monocular_task):
+
         if move_monocular_task.time <= self.current_stimulus.stationary_time:
             step = 0
-            pass
         elif move_monocular_task.time >= self.current_stimulus.duration != -1:
             self.clear_cards()
             self.new_position = 0
@@ -1789,11 +1790,9 @@ class TailLockedStimulus(BrukerStimulus):
         else:
             step = ShowBaseGlobal.globalClock.getDt() * self.current_stimulus.velocity
         self.curr_pos += step
-        self.new_position = self.curr_pos
-        self.stage_transform = self.trs_transform_mono(self.current_stimulus.angle, self.new_position)
-        self.card.setTexTransform(
-            self.texture_stage, self.stage_transform
-        )
+        self.card.setTexPos(
+            self.texture_stage,
+            self.curr_pos)  # u, v, wS
 
         return move_monocular_task.cont
 
@@ -1979,8 +1978,7 @@ class TailLockedStimulus(BrukerStimulus):
 
                 step = ShowBaseGlobal.globalClock.getDt() * self.forward_swimming * math.cos(self.current_stimulus.angle)
                 self.curr_pos += step
-                self.new_position = self.curr_pos
-                self.stage_transform = self.trs_transform_mono(self.current_stimulus.angle, self.new_position)
+                self.stage_transform = self.trs_transform_mono(self.current_stimulus.angle, self.curr_pos)
                 self.card.setTexTransform(
                 self.texture_stage, self.stage_transform
             )
